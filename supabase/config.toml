@@ -1,0 +1,19 @@
+project_id = "eleven-logs"
+
+[functions.sync-referentiel]
+# verify_jwt reste activé : les cron jobs authentifient leurs appels avec la
+# clé service_role (un JWT valide), donc pas besoin de l'affaiblir.
+verify_jwt = true
+
+[functions.clerk-user-deleted]
+# Appelée par le webhook Clerk, qui n'a aucun JWT Supabase à présenter —
+# l'authenticité est vérifiée dans la fonction via la signature svix
+# (CLERK_WEBHOOK_SIGNING_SECRET), pas par la passerelle Supabase.
+verify_jwt = false
+
+[functions.image-proxy]
+# Appelée via de simples balises <img src="..."> (html-to-image compris),
+# qui ne peuvent porter aucun jeton — doit rester accessible sans JWT.
+# Protection par allowlist de host à l'intérieur de la fonction, pas par
+# authentification (lecture seule, images publiques de toute façon).
+verify_jwt = false

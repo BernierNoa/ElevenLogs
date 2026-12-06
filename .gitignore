@@ -16,3 +16,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Supabase CLI (état local, jamais partagé)
+supabase/.branches
+supabase/.temp
