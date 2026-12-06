@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router";
 import { useSession, useUser } from "@clerk/react-router";
 import { IconBell } from "./icons";
@@ -11,30 +11,39 @@ import { subscribeToWebPush } from "../lib/webpush";
 
 const VITE_SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL as string;
 
+// Lus à l'initialisation de l'état (Notification / localStorage peuvent
+// être absents, ex. Safari iOS hors PWA) : null / false par défaut.
+function readPushPermission(): "default" | "granted" | "denied" | null {
+  try {
+    return Notification.permission;
+  } catch {
+    return null;
+  }
+}
+
+function readLocalSubscription(): boolean {
+  try {
+    return localStorage.getItem("webpush-subscribed") === "1";
+  } catch {
+    return false;
+  }
+}
+
 export function NotificationBell() {
   const { isSignedIn } = useUser();
   const { session } = useSession();
 
   const [isOpen, setIsOpen] = useState(false);
-  const [pushPermission, setPushPermission] = useState<"default" | "granted" | "denied" | null>(null);
+  const [pushPermission, setPushPermission] = useState<"default" | "granted" | "denied" | null>(
+    readPushPermission,
+  );
   const [isEnablingPush, setIsEnablingPush] = useState(false);
-  const [hasLocalSubscription, setHasLocalSubscription] = useState(false);
+  const [hasLocalSubscription, setHasLocalSubscription] = useState(readLocalSubscription);
   const [pushEnableError, setPushEnableError] = useState<string | null>(null);
 
   const { data: unreadCount } = useUnreadNotificationCount();
   const { data: notifications, isLoading, isError, refetch } = useNotifications(isOpen);
   const markRead = useMarkNotificationsRead();
-
-  useEffect(() => {
-    try {
-      if (typeof window === "undefined") return;
-      const perm = Notification.permission as "default" | "granted" | "denied";
-      setPushPermission(perm);
-      setHasLocalSubscription(localStorage.getItem("webpush-subscribed") === "1");
-    } catch {
-      // no-op
-    }
-  }, []);
 
   if (!isSignedIn) return null;
 
@@ -76,9 +85,10 @@ export function NotificationBell() {
       localStorage.setItem("webpush-subscribed", "1");
       setHasLocalSubscription(true);
       setPushPermission("granted");
-    } catch (e: any) {
-      const name = e?.name ? String(e.name) : null;
-      const message = e?.message ? String(e.message) : null;
+    } catch (e: unknown) {
+      const err = e instanceof Error ? e : null;
+      const name = err?.name || null;
+      const message = err?.message || null;
       setPushEnableError(
         `${step}: ${[name, message].filter(Boolean).join(": ") || String(e)}`,
       );

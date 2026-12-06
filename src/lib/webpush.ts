@@ -7,7 +7,7 @@ function isBase64Url(s: string) {
 }
 
 // Convertit une clé VAPID base64url en Uint8Array (format attendu par PushManager)
-export function urlBase64ToUint8Array(base64String: string): Uint8Array {
+export function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {
   if (!base64String) {
     throw new Error('VAPID public key manquante (VITE_VAPID_PUBLIC_KEY)');
   }
@@ -54,9 +54,7 @@ export async function subscribeToWebPush(): Promise<WebPushSubscriptionLike> {
 
   const subscription = await registration.pushManager.subscribe({
     userVisibleOnly: true,
-    applicationServerKey: urlBase64ToUint8Array(
-      VAPID_PUBLIC_KEY!,
-    ) as any,
+    applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC_KEY!),
   });
 
   const json = subscription.toJSON() as unknown as WebPushSubscriptionLike;
